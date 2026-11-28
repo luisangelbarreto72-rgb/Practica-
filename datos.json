@@ -1,1 +1,24 @@
-[]
+[
+    {
+        "nombre": "matematica",
+        "nota_minima": 60.0,
+        "acumulado_notas": 30.0,
+        "puntos_totales_evaluados": 30.0,
+        "evaluaciones": [
+            {
+                "nombre": "exa",
+                "puntos_ganados": 30.0,
+                "puntos_totales_prueba": 30.0
+            }
+        ],
+        "pendientes": []
+    },
+    {
+        "nombre": "ee",
+        "nota_minima": 60.0,
+        "acumulado_notas": 0.0,
+        "puntos_totales_evaluados": 0.0,
+        "evaluaciones": [],
+        "pendientes": []
+    }
+]
