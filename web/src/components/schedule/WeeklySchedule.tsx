@@ -97,8 +97,10 @@ export function WeeklySchedule() {
               key={day}
               size="sm"
               className={cn(
-                "border shadow-sm ring-0 transition-colors",
-                isToday ? "border-foreground/25 bg-card" : "border-border/80 bg-card/80"
+                "transition-colors",
+                isToday
+                  ? "border-violet-500/45 bg-white dark:border-violet-500/45 dark:bg-[#121215]"
+                  : "border-zinc-200/90 bg-white/90 dark:border-zinc-800/80 dark:bg-[#121215]/90"
               )}
             >
               <CardContent className="flex min-h-32 flex-col gap-2.5">
@@ -106,7 +108,7 @@ export function WeeklySchedule() {
                   <div className="flex items-center gap-1.5">
                     <h3 className="font-heading text-xs font-semibold tracking-tight text-foreground">{day}</h3>
                     {isToday && (
-                      <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium leading-none text-primary-foreground">
+                      <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] font-medium leading-none text-white">
                         Hoy
                       </span>
                     )}

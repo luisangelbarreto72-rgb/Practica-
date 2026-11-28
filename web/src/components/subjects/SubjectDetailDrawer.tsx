@@ -22,7 +22,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useData } from "@/components/data-provider";
 import { EvaluationFormModal } from "@/components/evaluations/EvaluationFormModal";
@@ -197,35 +196,59 @@ function SubjectDetailDrawerBody({
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {/* Resumen de nota */}
-        <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-2xl font-bold tabular-nums">
-              {metrics.earnedPoints}
-              <span className="text-xs font-normal text-muted-foreground"> / 100</span>
-            </p>
-            <span className="text-xs text-muted-foreground">
-              Evaluado: {metrics.evaluatedWeight}%
-            </span>
-          </div>
-          <div className="relative pt-1">
-            <Progress value={Math.min(100, metrics.earnedPoints)} aria-label={`Progreso de ${subject.name}`} />
+        <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-[#121215]">
+          <div aria-hidden="true" className="h-1 w-full" style={{ backgroundColor: subject.color_hex }} />
+          <div className="flex flex-col gap-2 p-3.5">
+            <div className="flex items-baseline justify-between gap-2">
+              <p
+                className={
+                  metrics.isPassing
+                    ? "font-heading text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400"
+                    : "font-heading text-2xl font-bold text-foreground tabular-nums"
+                }
+              >
+                {metrics.earnedPoints}
+                <span className="text-xs font-normal text-muted-foreground"> / 100</span>
+              </p>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                Evaluado: {metrics.evaluatedWeight}%
+              </span>
+            </div>
             <div
-              className="absolute top-0 h-3 w-0.5 bg-foreground/60"
-              style={{ left: `${metrics.minPassingGrade}%` }}
-              title={`Nota mínima: ${metrics.minPassingGrade}`}
-            />
+              className="relative py-1"
+              role="progressbar"
+              aria-label={`Progreso de ${subject.name}`}
+              aria-valuenow={Math.min(100, Math.max(0, metrics.earnedPoints))}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800/90">
+                <div
+                  className="h-full rounded-full transition-[width] duration-500 ease-out"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, metrics.earnedPoints))}%`,
+                    backgroundColor: subject.color_hex,
+                  }}
+                />
+              </div>
+              <div
+                className="absolute top-0.5 h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground/50"
+                style={{ left: `${Math.min(100, Math.max(0, metrics.minPassingGrade))}%` }}
+                title={`Nota mínima: ${metrics.minPassingGrade}`}
+              />
+            </div>
+            <p
+              className={
+                metrics.isPassing
+                  ? "text-xs font-medium text-emerald-600 dark:text-emerald-400"
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {metrics.isPassing
+                ? "¡Ya alcanzaste la nota mínima!"
+                : `Te faltan ${metrics.pointsNeededToPass} pts para aprobar (mín. ${metrics.minPassingGrade})`}
+            </p>
           </div>
-          <p
-            className={
-              metrics.isPassing
-                ? "text-xs font-medium text-emerald-600 dark:text-emerald-400"
-                : "text-xs text-muted-foreground"
-            }
-          >
-            {metrics.isPassing
-              ? "¡Ya alcanzaste la nota mínima!"
-              : `Te faltan ${metrics.pointsNeededToPass} pts para aprobar (mín. ${metrics.minPassingGrade})`}
-          </p>
         </div>
 
         {/* Control de inasistencias */}

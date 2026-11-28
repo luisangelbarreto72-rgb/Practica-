@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import {
   Table,
   TableBody,
@@ -93,8 +92,8 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
   const safeResourceUrl = getSafeExternalUrl(subject.resource_url);
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-10 border-b border-zinc-200/80 bg-[#FAFAFA]/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
         <div className="mx-auto flex h-14 max-w-4xl items-center gap-3 px-4">
           <Link href="/" aria-label="Volver al dashboard" className="rounded-md p-1.5 hover:bg-muted">
             <ArrowLeft className="size-5" />
@@ -114,21 +113,49 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
 
       <main className="mx-auto max-w-4xl space-y-6 p-4 md:p-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Card>
+          <Card className="pt-0">
+            <div aria-hidden="true" className="h-1 w-full" style={{ backgroundColor: subject.color_hex }} />
             <CardContent className="flex flex-col gap-3">
-              <p className="text-3xl font-bold tabular-nums">
+              <p
+                className={
+                  metrics.isPassing
+                    ? "font-heading text-3xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400"
+                    : "font-heading text-3xl font-bold text-foreground tabular-nums"
+                }
+              >
                 {metrics.earnedPoints}
                 <span className="text-sm font-normal text-muted-foreground"> / 100</span>
               </p>
-              <div className="relative pt-1">
-                <Progress value={Math.min(100, metrics.earnedPoints)} aria-label={`Progreso de ${subject.name}`} />
+              <div
+                className="relative py-1"
+                role="progressbar"
+                aria-label={`Progreso de ${subject.name}`}
+                aria-valuenow={Math.min(100, Math.max(0, metrics.earnedPoints))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800/90">
+                  <div
+                    className="h-full rounded-full transition-[width] duration-500 ease-out"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, metrics.earnedPoints))}%`,
+                      backgroundColor: subject.color_hex,
+                    }}
+                  />
+                </div>
                 <div
-                  className="absolute top-0 h-3 w-0.5 bg-foreground/60"
-                  style={{ left: `${metrics.minPassingGrade}%` }}
+                  className="absolute top-0.5 h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground/50"
+                  style={{ left: `${Math.min(100, Math.max(0, metrics.minPassingGrade))}%` }}
                   title={`Nota mínima: ${metrics.minPassingGrade}`}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">
+              <p
+                className={
+                  metrics.isPassing
+                    ? "text-sm font-medium text-emerald-600 dark:text-emerald-400"
+                    : "text-sm text-muted-foreground"
+                }
+              >
                 {metrics.isPassing
                   ? "¡Ya alcanzaste la nota mínima!"
                   : `Te faltan ${metrics.pointsNeededToPass} pts para aprobar (mín. ${metrics.minPassingGrade})`}

@@ -27,10 +27,10 @@ export function AbsenceControl({
   const isAtOrOverLimit = remaining <= 0;
 
   const containerStyle = isAtOrOverLimit
-    ? "border-red-500/40 bg-red-500/10"
+    ? "border-red-500/40 bg-red-500/10 dark:border-red-500/40 dark:bg-red-500/12"
     : isNearLimit
-      ? "border-amber-500/50 bg-amber-500/10"
-      : "border-border/70 bg-muted/40";
+      ? "border-amber-500/45 bg-amber-500/10 dark:border-amber-500/40 dark:bg-amber-500/12"
+      : "border-zinc-200/80 bg-zinc-50/80 dark:border-zinc-800/80 dark:bg-zinc-900/60";
 
   const alertTextStyle = isAtOrOverLimit
     ? "text-red-600 dark:text-red-400"
