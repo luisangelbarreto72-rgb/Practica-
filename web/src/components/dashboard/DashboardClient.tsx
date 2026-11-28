@@ -64,9 +64,9 @@ export function DashboardClient() {
   const passingCount = metrics.filter((m) => m.isPassing).length;
 
   return (
-    <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))} className="min-h-screen gap-0 bg-background">
+    <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))} className="min-h-screen gap-0 bg-zinc-100/80 dark:bg-background">
       {/* Barra superior limpia con saludo capitalizado y pestañas integradas */}
-      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#FAFAFA]/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
+      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
         <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 md:h-16 md:flex-row md:items-center md:justify-between md:py-0 md:px-6">
           <div className="flex items-center justify-between gap-3 md:min-w-0">
             <div className="flex min-w-0 items-center gap-3">

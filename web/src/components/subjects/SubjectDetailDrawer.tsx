@@ -196,7 +196,7 @@ function SubjectDetailDrawerBody({
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
         {/* Resumen de nota */}
-        <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-[#121215]">
+        <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-xs dark:border-zinc-800/80 dark:bg-[#121215]">
           <div aria-hidden="true" className="h-1 w-full" style={{ backgroundColor: subject.color_hex }} />
           <div className="flex flex-col gap-2 p-3.5">
             <div className="flex items-baseline justify-between gap-2">

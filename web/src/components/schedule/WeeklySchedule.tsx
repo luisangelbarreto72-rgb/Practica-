@@ -34,7 +34,7 @@ export function WeeklySchedule() {
 
   if (subjects.length === 0) {
     return (
-      <Card className="border border-border/80 shadow-sm ring-0">
+      <Card className="border border-zinc-200/90 bg-white shadow-xs ring-0 dark:border-zinc-800/80">
         <CardContent className="py-12 text-center text-sm text-muted-foreground">
           Agrega primero una materia para poder armar tu horario.
         </CardContent>
