@@ -92,8 +92,8 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
   const safeResourceUrl = getSafeExternalUrl(subject.resource_url);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-zinc-200/80 bg-[#FAFAFA]/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
+    <div className="min-h-screen bg-zinc-100/80 dark:bg-background">
+      <header className="sticky top-0 z-10 border-b border-zinc-200/80 bg-zinc-100/80 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
         <div className="mx-auto flex h-14 max-w-4xl items-center gap-3 px-4">
           <Link href="/" aria-label="Volver al dashboard" className="rounded-md p-1.5 hover:bg-muted">
             <ArrowLeft className="size-5" />

@@ -30,7 +30,7 @@ export function SubjectCard({
   const clampedPoints = Math.min(100, Math.max(0, earnedPoints));
 
   return (
-    <Card className="relative cursor-pointer border-zinc-200/90 bg-white pt-0 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800/80 dark:bg-[#121215] dark:hover:border-zinc-700/80">
+    <Card className="relative cursor-pointer border-zinc-200/90 bg-white pt-0 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800/80 dark:bg-[#121215] dark:hover:border-zinc-700/80">
       {/* Acento superior elegante con el color elegido de la materia */}
       <div
         aria-hidden="true"
