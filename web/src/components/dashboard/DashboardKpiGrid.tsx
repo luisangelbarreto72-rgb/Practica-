@@ -55,17 +55,27 @@ export function DashboardKpiGrid({
   const completedTasksCount = tasks.length - pendingTasksCount;
 
   const kpiCardClass =
-    "flex flex-col justify-between gap-2.5 rounded-xl border border-border/80 bg-card p-4 shadow-sm transition-all duration-200 hover:border-border";
+    "flex flex-col justify-between gap-2.5 rounded-xl border border-zinc-200/90 bg-white p-4 shadow-sm transition-all duration-200 hover:border-zinc-300 dark:border-zinc-800/80 dark:bg-[#121215] dark:hover:border-zinc-700/80";
 
   return (
     <section aria-label="Indicadores principales" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {/* 1. Promedio Actual (>0% evaluado) */}
-      <div className={kpiCardClass}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Promedio actual</span>
-          <Award className="size-4 shrink-0 text-muted-foreground/70" />
+      {/* 1. Promedio Actual (>0% evaluado) — tarjeta principal con gradiente sutil violeta/índigo */}
+      <div
+        className={cn(
+          "relative flex flex-col justify-between gap-2.5 overflow-hidden rounded-xl border p-4 shadow-sm transition-all duration-200",
+          "border-violet-200/90 bg-gradient-to-br from-violet-50/90 via-white to-indigo-50/70 hover:border-violet-300",
+          "dark:border-violet-500/30 dark:from-violet-950/50 dark:via-[#121215] dark:to-indigo-950/40 dark:hover:border-violet-500/45"
+        )}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 -right-10 size-28 rounded-full bg-violet-500/10 blur-2xl dark:bg-violet-500/20"
+        />
+        <div className="relative flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-violet-700/90 dark:text-violet-300/90">Promedio actual</span>
+          <Award className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
         </div>
-        <div>
+        <div className="relative">
           <div className="flex items-baseline gap-1.5">
             <span
               className={cn(
@@ -89,11 +99,25 @@ export function DashboardKpiGrid({
       <div className={kpiCardClass}>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-muted-foreground">Materias aprobando</span>
-          <CheckCircle2 className="size-4 shrink-0 text-muted-foreground/70" />
+          <CheckCircle2
+            className={cn(
+              "size-4 shrink-0",
+              passingCount > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground/70"
+            )}
+          />
         </div>
         <div>
           <div className="flex items-baseline gap-1">
-            <span className="font-heading text-2xl font-bold tracking-tight tabular-nums">{passingCount}</span>
+            <span
+              className={cn(
+                "font-heading text-2xl font-bold tracking-tight tabular-nums",
+                totalSubjects > 0 && passingCount === totalSubjects
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-foreground"
+              )}
+            >
+              {passingCount}
+            </span>
             <span className="text-sm font-medium text-muted-foreground tabular-nums">/ {totalSubjects}</span>
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground tabular-nums">
@@ -110,7 +134,7 @@ export function DashboardKpiGrid({
         onClick={onOpenSchedule}
         className={cn(
           kpiCardClass,
-          "text-left outline-none hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+          "cursor-pointer text-left outline-none hover:bg-zinc-50/80 focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-zinc-900/60"
         )}
       >
         <div className="flex w-full items-center justify-between gap-2">

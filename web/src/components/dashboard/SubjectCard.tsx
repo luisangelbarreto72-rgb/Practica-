@@ -30,11 +30,19 @@ export function SubjectCard({
   const clampedPoints = Math.min(100, Math.max(0, earnedPoints));
 
   return (
-    <Card className="relative cursor-pointer border border-border/80 bg-card shadow-sm ring-0 transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:shadow-md">
+    <Card className="relative cursor-pointer border-zinc-200/90 bg-white pt-0 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-zinc-800/80 dark:bg-[#121215] dark:hover:border-zinc-700/80">
+      {/* Acento superior elegante con el color elegido de la materia */}
+      <div
+        aria-hidden="true"
+        className="h-1 w-full shrink-0"
+        style={{
+          backgroundColor: subject.color_hex,
+        }}
+      />
       <CardHeader className="pb-0">
         <CardTitle className="flex min-w-0 items-center gap-2.5 text-base font-semibold tracking-tight">
           <span
-            className="size-2.5 shrink-0 rounded-full ring-2 ring-background"
+            className="size-2.5 shrink-0 rounded-full ring-2 ring-card"
             style={{ backgroundColor: subject.color_hex }}
           />
           {/* Botón estirado: toda la tarjeta abre el panel lateral de detalle */}
@@ -81,7 +89,13 @@ export function SubjectCard({
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3.5">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="font-heading text-3xl font-bold tracking-tight tabular-nums">
+          <p
+            className={
+              isPassing
+                ? "font-heading text-3xl font-bold tracking-tight text-emerald-600 tabular-nums dark:text-emerald-400"
+                : "font-heading text-3xl font-bold tracking-tight text-foreground tabular-nums"
+            }
+          >
             {earnedPoints}
             <span className="text-sm font-normal text-muted-foreground"> / 100</span>
           </p>
@@ -90,7 +104,7 @@ export function SubjectCard({
           </span>
         </div>
 
-        {/* Barra de progreso limpia con marcador sutil en la nota mínima aprobatoria */}
+        {/* Barra de progreso con el color de la materia y marcador en la nota mínima */}
         <div
           className="relative py-1"
           role="progressbar"
@@ -99,12 +113,12 @@ export function SubjectCard({
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="h-2 w-full overflow-hidden rounded-full bg-muted/80">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800/90">
             <div
               className="h-full rounded-full transition-[width] duration-500 ease-out"
               style={{
                 width: `${clampedPoints}%`,
-                backgroundColor: isPassing ? "#10b981" : subject.color_hex,
+                backgroundColor: subject.color_hex,
               }}
             />
           </div>
@@ -115,19 +129,18 @@ export function SubjectCard({
           />
         </div>
 
-        {/* Contexto: distingue una nota baja de una materia sin notas cargadas */}
+        {/* Contexto: acento esmeralda vibrante cuando está aprobada */}
         <div className="flex flex-col gap-1">
-          <p
-            className={
-              isPassing
-                ? "text-xs font-medium text-emerald-600 dark:text-emerald-400"
-                : "text-xs text-muted-foreground tabular-nums"
-            }
-          >
-            {isPassing
-              ? "Nota mínima alcanzada"
-              : `Faltan ${pointsNeededToPass} pts para aprobar (mín. ${minPassingGrade})`}
-          </p>
+          {isPassing ? (
+            <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-500/12 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
+              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+              Nota mínima alcanzada
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              Faltan {pointsNeededToPass} pts para aprobar (mín. {minPassingGrade})
+            </p>
+          )}
           {evaluationCount !== undefined && (
             <p className="text-[11px] text-muted-foreground/80 tabular-nums">
               {evaluationCount} {evaluationCount === 1 ? "evaluación registrada" : "evaluaciones registradas"}
@@ -147,13 +160,13 @@ export function SubjectCard({
         <Button
           variant="outline"
           size="sm"
-          className="relative z-10 mt-auto w-full gap-1.5 border-border/80 bg-background/60 text-xs font-medium hover:bg-accent"
+          className="relative z-10 mt-auto w-full gap-1.5 border-zinc-200/90 bg-zinc-50/70 text-xs font-medium hover:border-violet-500/40 hover:bg-violet-500/8 hover:text-violet-700 dark:border-zinc-800/80 dark:bg-[#09090B]/60 dark:hover:border-violet-500/40 dark:hover:bg-violet-500/10 dark:hover:text-violet-300"
           onClick={(e) => {
             e.stopPropagation();
             onSimulate();
           }}
         >
-          <FlaskConical className="size-3.5 text-muted-foreground" /> Simulador de notas
+          <FlaskConical className="size-3.5 text-violet-600 dark:text-violet-400" /> Simulador de notas
         </Button>
       </CardContent>
     </Card>

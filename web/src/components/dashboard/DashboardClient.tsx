@@ -66,12 +66,12 @@ export function DashboardClient() {
   return (
     <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))} className="min-h-screen gap-0 bg-background">
       {/* Barra superior limpia con saludo capitalizado y pestañas integradas */}
-      <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[#FAFAFA]/85 backdrop-blur-md dark:border-zinc-800/80 dark:bg-[#09090B]/85">
         <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 md:h-16 md:flex-row md:items-center md:justify-between md:py-0 md:px-6">
           <div className="flex items-center justify-between gap-3 md:min-w-0">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-card shadow-xs">
-                <GraduationCap className="size-4 text-foreground" />
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-violet-500/25 bg-violet-500/10 text-violet-600 shadow-xs dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-400">
+                <GraduationCap className="size-4" />
               </div>
               <div className="min-w-0 leading-tight">
                 <h1 className="truncate font-heading text-sm font-semibold tracking-tight text-foreground sm:text-base">
@@ -106,7 +106,7 @@ export function DashboardClient() {
           </div>
 
           {/* Pestañas integradas en la barra superior */}
-          <TabsList className="h-9 w-full bg-muted/70 p-1 md:w-auto">
+          <TabsList className="h-9 w-full p-1 md:w-auto">
             <TabsTrigger value="resumen" className="gap-1.5 px-3 text-xs font-medium sm:text-sm">
               <LayoutGrid className="size-3.5" />
               Resumen
@@ -151,10 +151,10 @@ export function DashboardClient() {
             <TabsContent value="resumen" className="space-y-6">
               {isEmpty ? (
                 <div className="space-y-6">
-                  <Card className="border border-border/80 shadow-sm ring-0">
+                  <Card>
                     <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
-                      <div className="flex size-12 items-center justify-center rounded-xl border border-border/80 bg-muted/50">
-                        <GraduationCap className="size-6 text-muted-foreground" />
+                      <div className="flex size-12 items-center justify-center rounded-xl border border-violet-500/25 bg-violet-500/10 text-violet-600 dark:border-violet-500/30 dark:bg-violet-500/15 dark:text-violet-400">
+                        <GraduationCap className="size-6" />
                       </div>
                       <div className="max-w-md space-y-1">
                         <h2 className="font-heading text-lg font-semibold tracking-tight">Aún no tienes materias</h2>
@@ -208,7 +208,7 @@ export function DashboardClient() {
 
                   {/* Fila intermedia equilibrada: Próximas Evaluaciones + Tareas Rápidas */}
                   <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    <Card className="h-full border border-border/80 shadow-sm ring-0">
+                    <Card className="h-full">
                       <CardContent className="h-full">
                         <UpcomingEvaluationsWidget
                           items={upcoming}

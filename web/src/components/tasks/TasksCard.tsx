@@ -29,7 +29,7 @@ function TaskRow({
       <input
         type="checkbox"
         id={`task-${task.id}`}
-        className="size-4 shrink-0 cursor-pointer rounded border-border accent-primary"
+        className="size-4 shrink-0 cursor-pointer rounded border-border accent-violet-600 dark:accent-violet-500"
         checked={task.is_completed}
         onChange={(e) => void onToggle(task.id, e.target.checked)}
       />
@@ -74,7 +74,7 @@ export function TasksCard({ tasks, error, onAdd, onToggle, onDelete }: TasksCard
   }
 
   return (
-    <Card className="h-full border border-border/80 shadow-sm ring-0">
+    <Card className="h-full">
       <CardHeader className="pb-0">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight">
           <CheckSquare className="size-4 text-muted-foreground" />
@@ -99,7 +99,7 @@ export function TasksCard({ tasks, error, onAdd, onToggle, onDelete }: TasksCard
             placeholder="Añadir tarea rápida…"
             value={title}
             maxLength={200}
-            className="h-8 bg-background text-sm"
+            className="h-8 bg-zinc-50/80 text-sm dark:bg-[#09090B]"
             onChange={(e) => setTitle(e.target.value)}
           />
           <Button type="submit" size="sm" variant="secondary" className="h-8 shrink-0 gap-1 px-3 text-xs" disabled={!title.trim() || saving}>
