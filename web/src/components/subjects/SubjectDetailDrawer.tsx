@@ -25,7 +25,6 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useData } from "@/components/data-provider";
 import { EvaluationFormModal } from "@/components/evaluations/EvaluationFormModal";
-import { GradeEvaluationModal } from "@/components/evaluations/GradeEvaluationModal";
 import { GradeSimulatorPanel } from "@/components/simulator/GradeSimulatorDrawer";
 import { AbsenceControl } from "@/components/subjects/AbsenceControl";
 import { ConfirmDialog } from "@/components/ui-extra/ConfirmDialog";
@@ -109,7 +108,6 @@ function SubjectDetailDrawerBody({
     evaluations,
     addEvaluation,
     updateEvaluation,
-    gradeEvaluation,
     deleteEvaluation,
     updateSubjectAbsences,
   } = useData();
@@ -117,16 +115,19 @@ function SubjectDetailDrawerBody({
   const { subject } = metrics;
   const [activeTab, setActiveTab] = useState<SubjectDrawerTab>(initialTab);
   const [evalFormOpen, setEvalFormOpen] = useState(false);
-  const [editingEvalId, setEditingEvalId] = useState<string | null>(null);
+  const [editingState, setEditingState] = useState<{
+    id: string;
+    focus: "title" | "grade";
+  } | null>(null);
   const [deletingEval, setDeletingEval] = useState<Evaluation | null>(null);
-  const [gradingId, setGradingId] = useState<string | null>(null);
 
   const subjectEvaluations = useMemo(
     () => sortEvaluations(evaluations.filter((e) => e.subject_id === subject.id)),
     [evaluations, subject.id]
   );
-  const grading = evaluations.find((e) => e.id === gradingId) ?? null;
-  const editingEval = evaluations.find((e) => e.id === editingEvalId) ?? null;
+  const editingEval = editingState
+    ? evaluations.find((e) => e.id === editingState.id) ?? null
+    : null;
   const safeResourceUrl = getSafeExternalUrl(subject.resource_url);
 
   return (
@@ -278,7 +279,7 @@ function SubjectDetailDrawerBody({
           <TabsContent value="evaluaciones" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                Haz clic en una evaluación para registrar o editar su nota.
+                Haz clic en una evaluación para ingresar o editar su nota, peso, título o fecha.
               </p>
               <Button type="button" size="xs" onClick={() => setEvalFormOpen(true)}>
                 <Plus className="size-3" /> Agregar
@@ -296,12 +297,17 @@ function SubjectDetailDrawerBody({
                   return (
                     <li
                       key={ev.id}
-                      className="flex items-center justify-between gap-2 p-3 transition-colors hover:bg-muted/40"
+                      onClick={() => setEditingState({ id: ev.id, focus: "grade" })}
+                      className="flex cursor-pointer items-center justify-between gap-2 p-3 transition-colors hover:bg-muted/40"
                     >
                       <button
                         type="button"
-                        className="min-w-0 flex-1 text-left outline-none focus-visible:underline"
-                        onClick={() => setGradingId(ev.id)}
+                        className="min-w-0 flex-1 cursor-pointer text-left outline-none focus-visible:underline"
+                        aria-label={`${graded ? "Editar nota o datos de" : "Calificar o editar"} ${ev.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingState({ id: ev.id, focus: "grade" });
+                        }}
                       >
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-medium">{ev.title}</span>
@@ -318,11 +324,13 @@ function SubjectDetailDrawerBody({
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                           <span>{formatDate(ev.due_date)}</span>
                           <span className="tabular-nums">Peso: {ev.weight_percentage}%</span>
-                          {graded && (
+                          {graded ? (
                             <span className="font-medium text-foreground tabular-nums">
                               {ev.earned_score}/{ev.max_score} (+
                               {calculateEvaluationPoints(ev.earned_score!, ev.max_score, ev.weight_percentage)} pts)
                             </span>
+                          ) : (
+                            <span>Sin calificar</span>
                           )}
                         </div>
                       </button>
@@ -333,7 +341,10 @@ function SubjectDetailDrawerBody({
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Editar ${ev.title}`}
-                          onClick={() => setEditingEvalId(ev.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingState({ id: ev.id, focus: "title" });
+                          }}
                         >
                           <Pencil className="size-3.5" />
                         </Button>
@@ -342,7 +353,10 @@ function SubjectDetailDrawerBody({
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Eliminar ${ev.title}`}
-                          onClick={() => setDeletingEval(ev)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeletingEval(ev);
+                          }}
                         >
                           <Trash2 className="size-3.5" />
                         </Button>
@@ -361,18 +375,6 @@ function SubjectDetailDrawerBody({
       </div>
 
       {/* Modales de evaluaciones */}
-      <GradeEvaluationModal
-        evaluation={grading}
-        onClose={() => setGradingId(null)}
-        onSubmit={async (id, earned, max) => {
-          const ok = await gradeEvaluation(id, earned, max);
-          if (ok) {
-            setGradingId(null);
-            toast.success("Nota guardada");
-          }
-        }}
-      />
-
       <EvaluationFormModal
         open={evalFormOpen}
         subjects={subjects}
@@ -384,7 +386,11 @@ function SubjectDetailDrawerBody({
           const ok = await addEvaluation(input);
           if (ok) {
             setEvalFormOpen(false);
-            toast.success("Evaluación agregada");
+            toast.success(
+              input.earned_score !== null && input.earned_score !== undefined
+                ? "Evaluación calificada agregada"
+                : "Evaluación agregada"
+            );
           }
         }}
       />
@@ -396,16 +402,21 @@ function SubjectDetailDrawerBody({
         evaluation={editingEval}
         defaultSubjectId={subject.id}
         lockSubject
-        onOpenChange={(open) => !open && setEditingEvalId(null)}
+        initialFocus={editingState?.focus ?? "grade"}
+        onOpenChange={(open) => !open && setEditingState(null)}
         onSubmit={async (input) => {
           if (!editingEval) return;
+          const hasScore = input.earned_score !== null && input.earned_score !== undefined;
           const ok = await updateEvaluation(editingEval.id, {
             title: input.title,
             due_date: input.due_date,
             weight_percentage: input.weight_percentage,
+            status: hasScore ? "graded" : "pending",
+            earned_score: hasScore ? input.earned_score : null,
+            max_score: input.max_score ?? editingEval.max_score,
           });
           if (ok) {
-            setEditingEvalId(null);
+            setEditingState(null);
             toast.success("Evaluación actualizada");
           }
         }}

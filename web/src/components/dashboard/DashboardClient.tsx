@@ -336,7 +336,11 @@ export function DashboardClient() {
           const ok = await addEvaluation(input);
           if (ok) {
             setEvalFormOpen(false);
-            toast.success("Evaluación agregada");
+            toast.success(
+              input.earned_score !== null && input.earned_score !== undefined
+                ? "Evaluación calificada agregada"
+                : "Evaluación agregada"
+            );
           }
         }}
       />
