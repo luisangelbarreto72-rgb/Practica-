@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/table";
 import { useData } from "@/components/data-provider";
 import { EvaluationFormModal } from "@/components/evaluations/EvaluationFormModal";
-import { GradeEvaluationModal } from "@/components/evaluations/GradeEvaluationModal";
 import { calculateEvaluationPoints, calculateSubjectMetrics } from "@/lib/academic-math";
 import { AbsenceControl } from "@/components/subjects/AbsenceControl";
 import { SubjectFormModal } from "@/components/subjects/SubjectFormModal";
@@ -52,17 +51,20 @@ function getSafeExternalUrl(url: string | null): string | null {
 export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
   const {
     subjects, evaluations, minPassingGrade, loading,
-    addEvaluation, updateEvaluation, gradeEvaluation, deleteEvaluation, updateSubject, updateSubjectAbsences, deleteSubject,
+    addEvaluation, updateEvaluation, deleteEvaluation, updateSubject, updateSubjectAbsences, deleteSubject,
   } = useData();
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
-  const [editingEvalId, setEditingEvalId] = useState<string | null>(null);
+  const [editingState, setEditingState] = useState<{
+    id: string;
+    focus: "title" | "grade";
+  } | null>(null);
   const [deletingEval, setDeletingEval] = useState<Evaluation | null>(null);
   const [subjectFormOpen, setSubjectFormOpen] = useState(false);
   const [deletingSubject, setDeletingSubject] = useState(false);
-  const [gradingId, setGradingId] = useState<string | null>(null);
-  const grading = evaluations.find((e) => e.id === gradingId) ?? null;
-  const editingEval = evaluations.find((e) => e.id === editingEvalId) ?? null;
+  const editingEval = editingState
+    ? evaluations.find((e) => e.id === editingState.id) ?? null
+    : null;
 
   const subject = subjects.find((s) => s.id === subjectId);
   const metrics = useMemo(
@@ -193,8 +195,13 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
         </div>
 
         <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Evaluaciones</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold">Evaluaciones</h2>
+              <p className="text-xs text-muted-foreground">
+                Haz clic en una evaluación para ingresar o editar su nota, peso, título o fecha.
+              </p>
+            </div>
             <Button size="sm" onClick={() => setFormOpen(true)}>
               <Plus className="size-4" /> Agregar evaluación
             </Button>
@@ -225,14 +232,17 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
                         <TableRow
                           key={ev.id}
                           className="cursor-pointer"
-                          onClick={() => setGradingId(ev.id)}
+                          onClick={() => setEditingState({ id: ev.id, focus: "grade" })}
                         >
                           <TableCell className="font-medium">
                             <button
                               type="button"
-                              className="text-left outline-none hover:underline focus-visible:underline"
-                              aria-label={(graded ? "Editar nota de " : "Calificar ") + ev.title}
-                              onClick={(e) => { e.stopPropagation(); setGradingId(ev.id); }}
+                              className="cursor-pointer text-left outline-none hover:underline focus-visible:underline"
+                              aria-label={(graded ? "Editar nota o datos de " : "Calificar o editar ") + ev.title}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingState({ id: ev.id, focus: "grade" });
+                              }}
                             >
                               {ev.title}
                             </button>
@@ -248,7 +258,7 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
                                 </span>
                               </>
                             ) : (
-                              "—"
+                              <span className="text-xs text-muted-foreground">Sin calificar</span>
                             )}
                           </TableCell>
                           <TableCell className="text-right">
@@ -267,7 +277,10 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={"Editar " + ev.title}
-                              onClick={(e) => { e.stopPropagation(); setEditingEvalId(ev.id); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingState({ id: ev.id, focus: "title" });
+                              }}
                             >
                               <Pencil className="size-4" />
                             </Button>
@@ -291,18 +304,6 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
         </section>
       </main>
 
-      <GradeEvaluationModal
-        evaluation={grading}
-        onClose={() => setGradingId(null)}
-        onSubmit={async (id, earned, max) => {
-          const ok = await gradeEvaluation(id, earned, max);
-          if (ok) {
-            setGradingId(null);
-            toast.success("Nota guardada");
-          }
-        }}
-      />
-
       <EvaluationFormModal
         open={formOpen}
         subjects={subjects}
@@ -314,7 +315,11 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
           const ok = await addEvaluation(input);
           if (ok) {
             setFormOpen(false);
-            toast.success("Evaluación agregada");
+            toast.success(
+              input.earned_score !== null && input.earned_score !== undefined
+                ? "Evaluación calificada agregada"
+                : "Evaluación agregada"
+            );
           }
         }}
       />
@@ -326,16 +331,21 @@ export function SubjectDetailClient({ subjectId }: { subjectId: string }) {
         evaluation={editingEval}
         defaultSubjectId={subjectId}
         lockSubject
-        onOpenChange={(open) => !open && setEditingEvalId(null)}
+        initialFocus={editingState?.focus ?? "grade"}
+        onOpenChange={(open) => !open && setEditingState(null)}
         onSubmit={async (input) => {
           if (!editingEval) return;
+          const hasScore = input.earned_score !== null && input.earned_score !== undefined;
           const ok = await updateEvaluation(editingEval.id, {
             title: input.title,
             due_date: input.due_date,
             weight_percentage: input.weight_percentage,
+            status: hasScore ? "graded" : "pending",
+            earned_score: hasScore ? input.earned_score : null,
+            max_score: input.max_score ?? editingEval.max_score,
           });
           if (ok) {
-            setEditingEvalId(null);
+            setEditingState(null);
             toast.success("Evaluación actualizada");
           }
         }}

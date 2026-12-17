@@ -266,18 +266,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
       run("No se pudo crear la evaluación", async () => {
         if (!supabase) {
           const now = new Date().toISOString();
+          const hasScore = data.earned_score !== null && data.earned_score !== undefined;
+          const maxScore = data.max_score && data.max_score > 0 ? data.max_score : 100;
           setEvaluations((p) => [
             ...p,
             {
               id: crypto.randomUUID(),
               user_id: "demo-user",
-              status: "pending",
-              max_score: 100,
-              earned_score: null,
+              subject_id: data.subject_id,
+              title: data.title,
+              due_date: data.due_date,
+              weight_percentage: data.weight_percentage,
+              status: hasScore ? "graded" : "pending",
+              max_score: maxScore,
+              earned_score: hasScore ? (data.earned_score ?? null) : null,
               reminder_days: 3,
               created_at: now,
               updated_at: now,
-              ...data,
             },
           ]);
           return;

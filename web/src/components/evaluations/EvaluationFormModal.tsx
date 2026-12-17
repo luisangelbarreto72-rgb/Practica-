@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { calculateEvaluationPoints, round2 } from "@/lib/academic-math";
 import type { NewEvaluationData } from "@/lib/data/types";
 import type { Evaluation, Subject } from "@/types/database";
 
@@ -25,11 +26,15 @@ interface EvaluationFormModalProps {
   subjects: Subject[];
   /** Evaluaciones existentes: se usan para avisar si el peso total supera 100%. */
   evaluations: Evaluation[];
-  /** Si se pasa, el formulario edita esa evaluación (título, fecha y peso). */
+  /** Si se pasa, el formulario edita esa evaluación (título, fecha, peso y nota). */
   evaluation?: Evaluation | null;
   /** Materia preseleccionada (y bloqueada si `lockSubject`). */
   defaultSubjectId?: string;
   lockSubject?: boolean;
+  /** Escala máxima por defecto cuando se crea una nueva evaluación (100 por defecto). */
+  defaultMaxScore?: number;
+  /** Campo que recibe el foco inicial al abrir el modal. */
+  initialFocus?: "title" | "grade";
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: NewEvaluationInput) => void | Promise<void>;
 }
@@ -37,9 +42,15 @@ interface EvaluationFormModalProps {
 export function EvaluationFormModal({ open, onOpenChange, ...rest }: EvaluationFormModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        {/* Se monta solo al abrir, así el formulario siempre empieza limpio */}
-        {open && <Form onCancel={() => onOpenChange(false)} {...rest} />}
+      <DialogContent className="sm:max-w-md">
+        {/* Se monta solo al abrir y reinicia si cambia la evaluación seleccionada */}
+        {open && (
+          <Form
+            key={rest.evaluation?.id ?? "new"}
+            onCancel={() => onOpenChange(false)}
+            {...rest}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -60,19 +71,36 @@ function Form({
   evaluation,
   defaultSubjectId,
   lockSubject,
+  defaultMaxScore = 100,
+  initialFocus = "title",
   onCancel,
   onSubmit,
 }: Omit<EvaluationFormModalProps, "open" | "onOpenChange"> & { onCancel: () => void }) {
   const editing = Boolean(evaluation);
-  // Una evaluación ya calificada puede no tener fecha; las pendientes sí la necesitan.
-  const dateRequired = !evaluation || evaluation.status === "pending";
+  const maxScore =
+    evaluation?.max_score && evaluation.max_score > 0 ? evaluation.max_score : defaultMaxScore;
+  const initialEarned =
+    evaluation?.status === "graded" && evaluation.earned_score !== null
+      ? String(evaluation.earned_score)
+      : "";
 
-  const [subjectId, setSubjectId] = useState(evaluation?.subject_id ?? defaultSubjectId ?? subjects[0]?.id ?? "");
+  const [subjectId, setSubjectId] = useState(
+    evaluation?.subject_id ?? defaultSubjectId ?? subjects[0]?.id ?? ""
+  );
   const [title, setTitle] = useState(evaluation?.title ?? "");
   const [dueDate, setDueDate] = useState(evaluation?.due_date ?? "");
   const [weight, setWeight] = useState(evaluation ? String(evaluation.weight_percentage) : "");
+  const [earnedScore, setEarnedScore] = useState(initialEarned);
+  const [scoreBadInput, setScoreBadInput] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const trimmedScore = earnedScore.trim();
+  const hasEarnedScore = trimmedScore !== "";
+  const parsedScore = hasEarnedScore ? Number(trimmedScore) : null;
+
+  // Una evaluación ya calificada puede no tener fecha; las pendientes sí la necesitan para el calendario.
+  const dateRequired = !hasEarnedScore && !scoreBadInput;
 
   const w = parseFloat(weight);
   const errors = {
@@ -84,8 +112,21 @@ function Form({
         : !(w > 0 && w <= 100)
           ? "El peso debe estar entre 1 y 100."
           : undefined,
+    earnedScore: scoreBadInput
+      ? "Ingresa una nota numérica válida."
+      : !hasEarnedScore
+        ? undefined
+        : parsedScore === null || !Number.isFinite(parsedScore)
+          ? "Ingresa una nota numérica válida."
+          : parsedScore < 0
+            ? "La nota no puede ser negativa."
+            : parsedScore > maxScore
+              ? `La nota debe estar entre 0 y ${maxScore}.`
+              : undefined,
   };
-  const hasErrors = Boolean(errors.title || errors.dueDate || errors.weight);
+  const hasErrors = Boolean(
+    errors.title || errors.dueDate || errors.weight || errors.earnedScore
+  );
   const show = (field: keyof typeof errors) => (submitted ? errors[field] : undefined);
 
   // Peso ya usado por las demás evaluaciones de la materia (sin contar la que se edita)
@@ -93,6 +134,11 @@ function Form({
     .filter((e) => e.subject_id === subjectId && e.id !== evaluation?.id)
     .reduce((sum, e) => sum + e.weight_percentage, 0);
   const overweight = w > 0 && currentWeight + w > 100;
+
+  const previewPoints =
+    hasEarnedScore && !errors.earnedScore && !errors.weight && parsedScore !== null
+      ? calculateEvaluationPoints(parsedScore, maxScore, w)
+      : null;
 
   function invalidClass(field: keyof typeof errors) {
     return show(field) ? "border-red-500 focus-visible:border-red-500 focus-visible:ring-red-500/30" : "";
@@ -112,7 +158,10 @@ function Form({
             subject_id: subjectId,
             title: title.trim(),
             due_date: dueDate || null,
-            weight_percentage: w,
+            weight_percentage: round2(w),
+            earned_score:
+              hasEarnedScore && parsedScore !== null ? round2(parsedScore) : null,
+            max_score: maxScore,
           });
         } finally {
           setSaving(false);
@@ -122,7 +171,9 @@ function Form({
       <DialogHeader>
         <DialogTitle>{editing ? "Editar evaluación" : "Agregar nueva evaluación"}</DialogTitle>
         <DialogDescription>
-          {editing ? "Cambia el título, la fecha o el peso." : "Registra una evaluación pendiente para tu calendario."}
+          {editing
+            ? "Modifica la nota, el peso, el título o la fecha de esta evaluación."
+            : "Registra una evaluación pendiente para tu calendario o ingresa su nota si ya fue calificada."}
         </DialogDescription>
       </DialogHeader>
 
@@ -153,25 +204,26 @@ function Form({
           aria-invalid={Boolean(show("title"))}
           aria-describedby="eval-title-error"
           className={invalidClass("title")}
-          autoFocus
+          autoFocus={initialFocus === "title"}
         />
         <FieldError id="eval-title-error" message={show("title")} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="eval-date">Fecha</Label>
-          <Input
-            id="eval-date"
-            type="date"
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            aria-invalid={Boolean(show("dueDate"))}
-            aria-describedby="eval-date-error"
-            className={invalidClass("dueDate")}
-          />
-          <FieldError id="eval-date-error" message={show("dueDate")} />
-        </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="eval-date">{dateRequired ? "Fecha" : "Fecha (opcional)"}</Label>
+        <Input
+          id="eval-date"
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+          aria-invalid={Boolean(show("dueDate"))}
+          aria-describedby="eval-date-error"
+          className={invalidClass("dueDate")}
+        />
+        <FieldError id="eval-date-error" message={show("dueDate")} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="eval-weight">Peso (%)</Label>
           <Input
@@ -181,6 +233,7 @@ function Form({
             min={1}
             max={100}
             step="any"
+            placeholder="Ej: 25"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             aria-invalid={Boolean(show("weight"))}
@@ -189,7 +242,49 @@ function Form({
           />
           <FieldError id="eval-weight-error" message={show("weight")} />
         </div>
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="eval-score">
+            {maxScore !== 100
+              ? `Nota obtenida (0–${maxScore}, opcional)`
+              : "Nota obtenida (opcional)"}
+          </Label>
+          <Input
+            id="eval-score"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={maxScore}
+            step="any"
+            placeholder="Sin calificar aún"
+            value={earnedScore}
+            onChange={(e) => {
+              setEarnedScore(e.target.value);
+              setScoreBadInput(e.target.validity.badInput);
+            }}
+            aria-invalid={Boolean(show("earnedScore"))}
+            aria-describedby="eval-score-error"
+            className={invalidClass("earnedScore")}
+            autoFocus={initialFocus === "grade"}
+          />
+          <FieldError id="eval-score-error" message={show("earnedScore")} />
+        </div>
       </div>
+
+      {previewPoints !== null && (
+        <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+          Se guardará como <span className="font-medium text-foreground">calificada</span> y aportará{" "}
+          <span className="font-semibold text-foreground tabular-nums">{previewPoints}</span> de{" "}
+          <span className="tabular-nums">{round2(w)}</span> pts a la materia.
+        </p>
+      )}
+
+      {editing && evaluation?.status === "graded" && !hasEarnedScore && !scoreBadInput && (
+        <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+          Al dejar la nota vacía, volverá a guardarse como{" "}
+          <span className="font-medium text-foreground">pendiente</span>.
+        </p>
+      )}
 
       {overweight && (
         <p className="rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">

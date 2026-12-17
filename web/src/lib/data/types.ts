@@ -16,6 +16,8 @@ export interface NewEvaluationData {
   title: string;
   due_date: string | null;
   weight_percentage: number;
+  earned_score?: number | null;
+  max_score?: number;
 }
 
 export interface EvaluationPatch {
